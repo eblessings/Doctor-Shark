@@ -1,0 +1,280 @@
+---
+title: Doctor Website Development - Individual Website Architecture
+---
+graph TB
+    %% Note: This represents the architecture for EACH individual doctor's website
+    %% We build separate websites like drname.com, drsmith.com, drjohnson.clinic
+    %% Each website is completely independent with its own infrastructure
+
+    %% Client Users for Individual Doctor Website
+    subgraph "Website Users"
+        P[👥 Patients<br/>Booking Consultations<br/>Mobile & Desktop]
+        D[👨‍⚕️ Dr. [Name]<br/>Practice Management<br/>Admin Dashboard]
+        S[👩‍💼 Practice Staff<br/>Appointment & Payment<br/>Management Portal]
+    end
+
+    %% Individual Doctor Website Frontend
+    subgraph "Doctor's Website Frontend (drname.com)"
+        subgraph "Patient Portal"
+            HOME[🏠 Homepage<br/>Doctor Introduction<br/>Consultation Packages]
+            ABOUT[ℹ️ About Doctor<br/>Biography & Credentials<br/>Specialization Info]
+            SERVICES[📋 Services Page<br/>3 Consultation Packages<br/>Pricing & Features]
+            BOOK[📅 Booking System<br/>Calendar Integration<br/>Package Selection]
+            CONTACT[📞 Contact Page<br/>Practice Information<br/>WhatsApp Integration]
+        end
+        
+        subgraph "Patient Dashboard"
+            PROFILE[👤 Patient Profile<br/>Personal Information<br/>Medical History]
+            APPTS[📋 My Appointments<br/>Booking History<br/>Status Tracking]
+            PAYMENTS[💳 Payment Portal<br/>Upload Screenshots<br/>Payment Status]
+        end
+        
+        subgraph "Admin Panel"
+            ADMIN[⚙️ Admin Dashboard<br/>Appointment Overview<br/>Practice Statistics]
+            VERIFY[✅ Payment Verification<br/>Screenshot Review<br/>Approval Workflow]
+            PATIENTS[👥 Patient Database<br/>Contact Management<br/>Medical Records]
+        end
+    end
+
+    %% Technology Stack for Each Doctor Website
+    subgraph "Frontend Technology Stack"
+        REACT[⚛️ React.js 18+<br/>TypeScript Support<br/>Doctor-Specific Branding]
+        TAILWIND[🎨 Tailwind CSS<br/>Custom Brand Colors<br/>Mobile-First Design]
+        ROUTER[🧭 React Router<br/>Single Page Application<br/>Smooth Navigation]
+    end
+
+    %% Individual Doctor Website Backend
+    subgraph "Doctor's Website Backend API"
+        subgraph "Core Services"
+            AUTH[🔐 Authentication Service<br/>JWT + bcrypt<br/>Patient & Doctor Login]
+            APPT[📅 Appointment Service<br/>Booking Logic<br/>Calendar Management]
+            PAY[💰 Payment Service<br/>Screenshot Upload<br/>Verification Workflow]
+            USER[👤 User Service<br/>Patient Registration<br/>Profile Management]
+        end
+        
+        subgraph "Communication Services"
+            EMAIL[📧 Email Service<br/>Doctor-Branded Templates<br/>SMTP Integration]
+            NOTIF[🔔 Notification Service<br/>Booking Confirmations<br/>Payment Updates]
+            WA[💬 WhatsApp Service<br/>Direct Doctor Contact<br/>Consultation Links]
+        end
+        
+        subgraph "Business Logic"
+            PKG[📦 Package Service<br/>3 Consultation Types<br/>Dynamic Pricing]
+            CAL[📅 Calendar Service<br/>Availability Management<br/>Slot Booking]
+            DOC[👨‍⚕️ Doctor Service<br/>Profile Management<br/>Schedule Updates]
+        end
+    end
+
+    %% Backend Technology Stack
+    subgraph "Backend Technology Stack"
+        NODE[🟢 Node.js 18+ LTS<br/>Express.js Framework<br/>RESTful API Design]
+        MONGO[🍃 MongoDB Database<br/>Doctor-Specific Data<br/>Appointment Storage]
+        JWT[🔑 JWT Authentication<br/>Secure Token System<br/>Role-Based Access]
+    end
+
+    %% Individual Doctor's Infrastructure
+    subgraph "Website Infrastructure (Per Doctor)"
+        subgraph "Domain & Hosting"
+            DOMAIN[🌐 Custom Domain<br/>drname.com<br/>SSL Certificate]
+            NGINX[⚖️ Nginx Web Server<br/>Reverse Proxy<br/>Static File Serving]
+            SSL[🔒 Let's Encrypt SSL<br/>HTTPS Security<br/>Auto-Renewal]
+        end
+        
+        subgraph "Application Layer"
+            PM2[🔄 PM2 Process Manager<br/>Node.js Application<br/>Auto-Restart & Monitoring]
+            LOGS[📝 Application Logs<br/>Error Tracking<br/>Performance Monitoring]
+        end
+        
+        subgraph "Database Layer"
+            DB[(🗄️ MongoDB Instance<br/>Doctor's Patient Data<br/>Appointments & Payments)]
+            BACKUP[💾 Database Backup<br/>Daily Automated<br/>Recovery System]
+        end
+    end
+
+    %% External Services per Doctor Website
+    subgraph "External Services Integration"
+        subgraph "File & Media Storage"
+            CLOUD[☁️ Cloudinary<br/>Patient Profile Images<br/>Payment Screenshots]
+        end
+        
+        subgraph "Email Services"
+            SMTP[📮 SMTP Provider<br/>Gmail/SendGrid<br/>Doctor's Email Account]
+        end
+        
+        subgraph "Analytics & Monitoring"
+            GA[📊 Google Analytics<br/>Website Traffic<br/>Patient Behavior]
+            SENTRY[🐛 Error Monitoring<br/>Sentry/Rollbar<br/>Bug Tracking]
+        end
+    end
+
+    %% Development & Deployment Pipeline
+    subgraph "Development & Deployment (Per Client)"
+        subgraph "Development Process"
+            REQ[📋 Client Requirements<br/>Doctor Consultation<br/>Branding Specifications]
+            DEV[💻 Custom Development<br/>Doctor-Specific Features<br/>Brand Integration]
+            TEST[🧪 Testing & QA<br/>Functionality Testing<br/>Mobile Responsiveness]
+        end
+        
+        subgraph "Deployment Process"
+            BUILD[🏗️ Build Process<br/>Production Optimization<br/>Asset Compilation]
+            DEPLOY[🚀 Deployment<br/>Domain Configuration<br/>SSL Setup]
+            TRAIN[🎓 Training & Handover<br/>Doctor Training<br/>Support Documentation]
+        end
+    end
+
+    %% Our Service Packages Architecture
+    subgraph "Our Development Service Packages"
+        subgraph "Basic Package - $2,500"
+            BASIC[📦 Basic Website<br/>✅ Complete responsive website<br/>✅ 3 consultation packages<br/>✅ Basic appointment booking<br/>✅ Payment upload system<br/>✅ Email notifications<br/>✅ Mobile optimization]
+        end
+        
+        subgraph "Professional Package - $4,500"  
+            PRO[📦 Professional Website<br/>✅ Everything in Basic +<br/>✅ Advanced branding<br/>✅ Enhanced admin panel<br/>✅ WhatsApp integration<br/>✅ Custom email templates<br/>✅ SEO optimization<br/>✅ Analytics dashboard]
+        end
+        
+        subgraph "Premium Package - $7,500"
+            PREMIUM[📦 Premium Website<br/>✅ Everything in Professional +<br/>✅ Complete practice management<br/>✅ Patient portal with records<br/>✅ Telemedicine integration<br/>✅ Mobile app development<br/>✅ Advanced analytics<br/>✅ Multi-practitioner support]
+        end
+    end
+
+    %% Patient Consultation Packages (What Each Doctor Offers)
+    subgraph "Patient Consultation Packages (On Each Doctor's Site)"
+        subgraph "Standard Consultation"
+            STD[📅 Standard Consultation<br/>💰 Doctor sets price ($50-150)<br/>⏱️ Single 30-45 min session<br/>📱 WhatsApp/Phone consultation<br/>📧 Email summary]
+        end
+        
+        subgraph "Follow-up Care Package ⭐"
+            FUP[📋 Follow-up Care Package<br/>💰 Doctor sets price ($120-350)<br/>⏱️ 3 sessions with tracking<br/>📈 Progress monitoring<br/>📋 Comprehensive care plan]
+        end
+        
+        subgraph "Emergency Consultation"
+            EMRG[🚨 Emergency Consultation<br/>💰 Doctor sets price ($100-250)<br/>⏰ Same-day booking only<br/>⚡ 1-2 hour response<br/>🏥 Priority urgent care]
+        end
+    end
+
+    %% Data Flow Connections
+    P --> HOME
+    P --> ABOUT
+    P --> SERVICES
+    P --> BOOK
+    P --> CONTACT
+    
+    P --> PROFILE
+    P --> APPTS
+    P --> PAYMENTS
+    
+    D --> ADMIN
+    S --> VERIFY
+    D --> PATIENTS
+    S --> PATIENTS
+    
+    %% Frontend to Backend Connections
+    HOME --> AUTH
+    BOOK --> APPT
+    PAYMENTS --> PAY
+    PROFILE --> USER
+    
+    ADMIN --> APPT
+    VERIFY --> PAY
+    PATIENTS --> USER
+    
+    %% Backend Service Connections
+    AUTH --> MONGO
+    APPT --> MONGO
+    PAY --> MONGO
+    USER --> MONGO
+    
+    EMAIL --> SMTP
+    NOTIF --> EMAIL
+    WA --> NOTIF
+    
+    PKG --> CAL
+    CAL --> APPT
+    DOC --> AUTH
+    
+    %% Infrastructure Connections
+    REACT --> NGINX
+    TAILWIND --> REACT
+    ROUTER --> REACT
+    
+    NGINX --> PM2
+    PM2 --> NODE
+    NODE --> MONGO
+    
+    SSL --> NGINX
+    DOMAIN --> NGINX
+    
+    %% External Service Connections
+    PAY --> CLOUD
+    USER --> CLOUD
+    EMAIL --> SMTP
+    
+    LOGS --> SENTRY
+    HOME --> GA
+    
+    %% Development Process Flow
+    REQ --> DEV
+    DEV --> TEST
+    TEST --> BUILD
+    BUILD --> DEPLOY
+    DEPLOY --> TRAIN
+    
+    %% Service Package Dependencies
+    REQ --> BASIC
+    REQ --> PRO
+    REQ --> PREMIUM
+    
+    %% Patient Package Integration
+    SERVICES --> STD
+    SERVICES --> FUP
+    SERVICES --> EMRG
+    
+    BOOK --> STD
+    BOOK --> FUP
+    BOOK --> EMRG
+
+    %% Example Individual Website Deployments
+    subgraph "Example Client Websites (Separate Infrastructure Each)"
+        subgraph "Dr. Hina Baig"
+            HINA[🏥 drhinabaig.com<br/>✅ Live Production Website<br/>⚙️ Premium Package<br/>🇵🇰 Pakistan Medical Practice]
+        end
+        
+        subgraph "Dr. Smith (Potential)"
+            SMITH[🏥 drsmith.com<br/>🔧 Professional Package<br/>🩺 Dermatology Specialist<br/>🇺🇸 US Medical Practice]
+        end
+        
+        subgraph "Dr. Johnson (Potential)"
+            JOHNSON[🏥 drjohnson.clinic<br/>🔧 Basic Package<br/>👶 Pediatrics Specialist<br/>🇨🇦 Canadian Medical Practice]
+        end
+    end
+
+    %% Our Business Model Flow
+    subgraph "Our Business Model: Website Development Services"
+        LEAD[📞 Lead Generation<br/>Doctor Inquiries<br/>Medical Practice Needs]
+        CONSULT[💬 Consultation Call<br/>Requirements Gathering<br/>Package Recommendation]
+        CONTRACT[📄 Contract & Payment<br/>Service Agreement<br/>Development Timeline]
+        DELIVER[🚚 Website Delivery<br/>Complete Branded Website<br/>Training & Support]
+        MAINTAIN[🔧 Ongoing Support<br/>Maintenance Packages<br/>Feature Updates]
+    end
+
+    LEAD --> CONSULT
+    CONSULT --> CONTRACT
+    CONTRACT --> DEV
+    DELIVER --> MAINTAIN
+
+    %% Styling
+    classDef frontend fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef backend fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef database fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef external fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef infrastructure fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef packages fill:#f1f8e9,stroke:#33691e,stroke-width:2px
+    classDef business fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+
+    class HOME,ABOUT,SERVICES,BOOK,CONTACT,PROFILE,APPTS,PAYMENTS,ADMIN,VERIFY,PATIENTS,REACT,TAILWIND,ROUTER frontend
+    class AUTH,APPT,PAY,USER,EMAIL,NOTIF,WA,PKG,CAL,DOC,NODE backend
+    class MONGO,DB,BACKUP database
+    class CLOUD,SMTP,GA,SENTRY external
+    class DOMAIN,NGINX,SSL,PM2,LOGS infrastructure
+    class BASIC,PRO,PREMIUM,STD,FUP,EMRG packages
+    class LEAD,CONSULT,CONTRACT,DELIVER,MAINTAIN business

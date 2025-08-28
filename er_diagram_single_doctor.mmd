@@ -1,0 +1,250 @@
+---
+title: Single Doctor Website - Entity Relationship Diagram
+---
+erDiagram
+    %% Note: This is for individual doctor websites, NOT a multi-tenant platform
+    %% Each doctor gets their own separate website with this database structure
+
+    %% Doctor Information (Usually Single Record)
+    DOCTORS {
+        ObjectId _id PK
+        string name "Doctor's full name"
+        string email "Professional email address"
+        string password "Hashed admin password"
+        string speciality "Medical specialization"
+        string degree "Educational qualifications"
+        string experience "Years of practice"
+        string about "Professional biography"
+        number fees "Base consultation fee"
+        string image "Profile image URL"
+        boolean available "Currently accepting patients"
+        object address "Practice address details"
+        object availability "Weekly schedule slots"
+        number date "Registration timestamp"
+        object slots_booked "Booked time slots"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Patient Management for This Doctor's Website
+    USERS {
+        ObjectId _id PK
+        string name "Patient full name"
+        string email "Patient email (unique on this website)"
+        string password "Hashed patient password"
+        string phone "Contact phone number"
+        date dateOfBirth "Patient date of birth"
+        enum gender "male, female, other"
+        object address "Patient address details"
+        string image "Profile image URL from Cloudinary"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Appointments for This Doctor
+    APPOINTMENTS {
+        ObjectId _id PK
+        ObjectId userId FK "References USERS"
+        ObjectId docId FK "References DOCTORS"
+        object userData "Embedded patient information"
+        object docData "Embedded doctor information"
+        number amount "Consultation fee for this appointment"
+        string slotDate "YYYY-MM-DD format"
+        string slotTime "HH:MM format"
+        number date "Booking timestamp"
+        boolean cancelled "Appointment cancellation status"
+        
+        %% Consultation Package Information
+        enum packageType "standard, followup, emergency"
+        object packageDetails "Package-specific information"
+        string packageDetails.name "Package display name"
+        number packageDetails.originalPrice "Original package price"
+        number packageDetails.discountedPrice "Discounted price"
+        number packageDetails.discountPercent "Discount percentage"
+        array packageDetails.features "List of package features"
+        number packageDetails.sessionsTotal "Total sessions in package"
+        number packageDetails.sessionsCompleted "Completed sessions"
+        boolean packageDetails.isUrgent "Emergency consultation flag"
+        
+        %% Status Tracking
+        enum status "scheduled, confirmed, completed, cancelled"
+        enum paymentStatus "pending, verified, rejected"
+        
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Payment Processing for Doctor's Appointments
+    PAYMENTS {
+        ObjectId _id PK
+        ObjectId appointmentId FK "References APPOINTMENTS"
+        number paymentAmount "Amount paid by patient"
+        string paymentMethod "Payment method description"
+        string paymentScreenshot "Cloudinary URL of payment proof"
+        enum paymentStatus "pending, under_review, verified, rejected"
+        string receiptNumber "Generated receipt number"
+        ObjectId verifiedBy "Admin/Doctor who verified"
+        datetime verifiedAt "Payment verification timestamp"
+        datetime rejectedAt "Payment rejection timestamp"
+        string rejectionReason "Reason for payment rejection"
+        string notes "Additional payment notes"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Password Reset for Doctor's Website Users
+    PASSWORD_RESETS {
+        ObjectId _id PK
+        ObjectId userId FK "References USERS"
+        string email "User email for reset"
+        string token "Secure crypto-random reset token"
+        boolean used "Token usage status"
+        datetime expiresAt "24-hour expiration from creation"
+        datetime createdAt
+    }
+
+    %% Session Tracking for Follow-up Packages
+    FOLLOW_UP_SESSIONS {
+        ObjectId _id PK
+        ObjectId parentAppointmentId FK "References APPOINTMENTS (first session)"
+        ObjectId currentAppointmentId FK "References APPOINTMENTS (current session)"
+        number sessionNumber "Current session number (1, 2, 3)"
+        number totalSessions "Total sessions in package"
+        enum sessionStatus "scheduled, completed, cancelled"
+        text progressNotes "Patient progress notes"
+        text recommendations "Medical recommendations"
+        datetime scheduledFor "Session date and time"
+        datetime completedAt "Session completion timestamp"
+        datetime createdAt
+    }
+
+    %% Doctor's Website Configuration
+    WEBSITE_CONFIG {
+        ObjectId _id PK
+        string siteName "Website title and branding"
+        object branding "Logo, colors, styling preferences"
+        object contactInfo "Practice contact information"
+        array consultationPackages "3 consultation packages configuration"
+        object emailSettings "SMTP configuration for this website"
+        object paymentMethods "Supported payment options"
+        boolean maintenanceMode "Website maintenance status"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Admin Users for Doctor's Website (Usually Doctor + Staff)
+    ADMIN_USERS {
+        ObjectId _id PK
+        string name "Admin user name"
+        string email "Admin email address"
+        string password "Hashed admin password"
+        enum role "doctor, staff, admin"
+        enum permissions "full, appointments_only, payments_only"
+        boolean active "Account status"
+        datetime lastLogin "Last login timestamp"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Email Templates for This Doctor's Website
+    EMAIL_TEMPLATES {
+        ObjectId _id PK
+        string templateType "appointment, payment, welcome, etc."
+        string packageType "standard, followup, emergency"
+        string subject "Email subject line with doctor branding"
+        text htmlTemplate "HTML email template"
+        text textTemplate "Plain text version"
+        array variables "Available template variables"
+        object doctorBranding "Doctor-specific styling and content"
+        boolean active "Template availability"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% Audit Log for Doctor's Website Activity
+    AUDIT_LOGS {
+        ObjectId _id PK
+        ObjectId userId FK "References USERS or ADMIN_USERS"
+        string userType "patient, admin, doctor"
+        string action "login, book_appointment, verify_payment, etc."
+        string entityType "appointment, payment, user, etc."
+        ObjectId entityId "ID of affected entity"
+        object changes "What was changed (before/after)"
+        string ipAddress "User IP address"
+        string userAgent "Browser/device information"
+        datetime createdAt
+    }
+
+    %% File Uploads for Doctor's Website
+    FILE_UPLOADS {
+        ObjectId _id PK
+        ObjectId uploadedBy FK "References USERS or ADMIN_USERS"
+        string originalName "Original filename"
+        string cloudinaryUrl "Cloudinary storage URL"
+        string fileType "profile_image, payment_screenshot, document"
+        string mimeType "File MIME type"
+        number fileSize "File size in bytes"
+        ObjectId relatedTo "Related entity ID"
+        string relatedType "Related entity type"
+        datetime createdAt
+    }
+
+    %% Website Analytics for Doctor
+    WEBSITE_ANALYTICS {
+        ObjectId _id PK
+        date analyticsDate "Date for analytics data"
+        number visitors "Daily unique visitors"
+        number pageViews "Total page views"
+        number appointmentBookings "Appointments booked"
+        number paymentSubmissions "Payments submitted"
+        object packageBreakdown "Bookings by package type"
+        object trafficSources "Where visitors came from"
+        object deviceBreakdown "Mobile vs desktop usage"
+        datetime createdAt
+    }
+
+    %% Relationships
+    DOCTORS ||--o{ APPOINTMENTS : "provides_consultations_for"
+    USERS ||--o{ APPOINTMENTS : "books"
+    USERS ||--o{ PASSWORD_RESETS : "requests_reset"
+    USERS ||--o{ FILE_UPLOADS : "uploads"
+    USERS ||--o{ AUDIT_LOGS : "generates_activity"
+
+    APPOINTMENTS ||--|| PAYMENTS : "requires_payment"
+    APPOINTMENTS ||--o{ FOLLOW_UP_SESSIONS : "may_have_follow_up_sessions"
+
+    FOLLOW_UP_SESSIONS }|--|| APPOINTMENTS : "parent_session"
+    FOLLOW_UP_SESSIONS }|--|| APPOINTMENTS : "current_session"
+
+    ADMIN_USERS ||--o{ PAYMENTS : "verifies"
+    ADMIN_USERS ||--o{ AUDIT_LOGS : "performs_admin_actions"
+    ADMIN_USERS ||--o{ FILE_UPLOADS : "uploads_content"
+
+    WEBSITE_CONFIG ||--o{ EMAIL_TEMPLATES : "defines_branding_for"
+
+    %% Single Doctor Website Structure Notes:
+    %% 1. DOCTORS collection typically contains ONE record (the website owner)
+    %% 2. USERS contains patients registered on THIS doctor's website only
+    %% 3. Each website is completely separate with its own database
+    %% 4. No multi-tenancy - each doctor gets their own infrastructure
+    %% 5. APPOINTMENTS link patients to THE doctor (usually single docId)
+    %% 6. PAYMENTS are specific to this doctor's appointments only
+    %% 7. FOLLOW_UP_SESSIONS track multi-session packages for this doctor
+    %% 8. WEBSITE_CONFIG stores this doctor's specific branding and settings
+    %% 9. EMAIL_TEMPLATES are customized with this doctor's information
+    %% 10. All data is isolated per doctor website (drname.com)
+
+    %% Database Indexes (Per Doctor Website):
+    %% - USERS: unique index on email
+    %% - APPOINTMENTS: compound index on (userId, slotDate, slotTime)
+    %% - APPOINTMENTS: index on docId (though usually single value)
+    %% - PAYMENTS: unique index on appointmentId
+    %% - PASSWORD_RESETS: TTL index on expiresAt for automatic cleanup
+    %% - AUDIT_LOGS: compound index on (createdAt, action) for queries
+    %% - FILE_UPLOADS: compound index on (uploadedBy, fileType)
+
+    %% Website Examples:
+    %% - drhinabaig.com → Complete separate website with this schema
+    %% - drsmith.com → Complete separate website with this schema  
+    %% - drjohnson.clinic → Complete separate website with this schema
+    %% Each has their own MongoDB database with these collections

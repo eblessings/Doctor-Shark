@@ -1,0 +1,1356 @@
+openapi: 3.0.3
+info:
+  title: Doctor Website Development - Individual Practice API
+  description: |
+    API specification for custom-built doctor websites. Each doctor receives their own 
+    complete website with branded consultation booking, appointment management, and 
+    payment processing capabilities.
+    
+    ## Business Model
+    We develop **individual websites for each doctor**, not a shared platform:
+    - **Dr. Smith** → drsmith.com (complete separate website)
+    - **Dr. Johnson** → drjohnson.clinic (complete separate website)
+    - **Dr. Hina** → drhinabaig.com (complete separate website)
+    
+    ## Service Packages We Offer to Doctors
+    - **Basic Website Package** - $2,500 (Standard consultation website)
+    - **Professional Website Package** - $4,500 (Enhanced features and branding)
+    - **Premium Website Package** - $7,500 (Complete digital practice solution)
+    
+    ## Patient Consultation Packages (Each Doctor Offers 3 Packages)
+    Each doctor's website includes 3 consultation packages for their patients:
+    1. **Standard Consultation** - Single session consultation
+    2. **Follow-up Care Package** - Multi-session care journey (Most Popular)
+    3. **Emergency Consultation** - Same-day urgent consultation
+    
+    ## Authentication
+    Each website has its own authentication system with JWT tokens.
+    Include the JWT token in the Authorization header: `Bearer <token>`
+    
+    ## Rate Limiting
+    - Patient endpoints: 100 requests per hour per IP
+    - Admin endpoints: 500 requests per hour per IP
+    - Doctor endpoints: 1000 requests per hour per IP
+    
+  version: 2.0.0
+  termsOfService: https://doctorwebsite.com/terms
+  contact:
+    name: Website Development Support
+    url: https://doctorwebsite.com/support
+    email: support@doctorwebsite.com
+  license:
+    name: Custom License
+    url: https://doctorwebsite.com/license
+
+servers:
+  - url: https://drname.com/api
+    description: Individual Doctor Website API (Template)
+  - url: https://drhinabaig.com/api
+    description: Dr. Hina Baig's Website API (Example)
+  - url: https://drsmith.com/api
+    description: Dr. Smith's Website API (Example)
+  - url: http://localhost:4000/api
+    description: Development Server
+
+paths:
+  # Patient Registration and Authentication
+  /user/register:
+    post:
+      tags:
+        - Patient Management
+      summary: Patient registration on doctor's website
+      description: Register new patient account on specific doctor's website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientRegistration'
+            example:
+              name: "John Smith"
+              email: "john.smith@email.com"
+              password: "SecurePassword123"
+              phone: "+1234567890"
+              dateOfBirth: "1985-06-15"
+              gender: "male"
+              address: "123 Main St, City, State"
+      responses:
+        '201':
+          description: Patient registered successfully on doctor's website
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Registration successful"
+                  token:
+                    type: string
+                    description: JWT authentication token
+                  user:
+                    $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Email already exists on this doctor's website
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /user/login:
+    post:
+      tags:
+        - Patient Management
+      summary: Patient login to doctor's website
+      description: Authenticate patient on specific doctor's website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "john.smith@email.com"
+                password:
+                  type: string
+                  example: "SecurePassword123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: "Login successful"
+                  token:
+                    type: string
+                    description: JWT authentication token
+                  user:
+                    $ref: '#/components/schemas/Patient'
+        '401':
+          description: Invalid credentials
+
+  /user/get-profile:
+    get:
+      tags:
+        - Patient Management
+      summary: Get patient profile
+      description: Retrieve authenticated patient's profile information
+      security:
+        - PatientAuth: []
+      responses:
+        '200':
+          description: Patient profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  user:
+                    $ref: '#/components/schemas/Patient'
+
+  /user/update-profile:
+    post:
+      tags:
+        - Patient Management
+      summary: Update patient profile
+      description: Update patient profile information including image upload
+      security:
+        - PatientAuth: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+                dateOfBirth:
+                  type: string
+                  format: date
+                gender:
+                  type: string
+                  enum: [male, female, other]
+                address:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+                  description: Profile image file
+      responses:
+        '200':
+          description: Profile updated successfully
+
+  # Doctor Information (Public)
+  /doctor/profile:
+    get:
+      tags:
+        - Doctor Information
+      summary: Get doctor's public profile
+      description: Retrieve public information about the doctor for website display
+      responses:
+        '200':
+          description: Doctor profile information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  doctor:
+                    $ref: '#/components/schemas/Doctor'
+
+  /doctor/availability:
+    get:
+      tags:
+        - Doctor Information
+      summary: Get doctor's availability
+      description: Get available time slots for appointment booking
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Date to check availability
+        - name: packageType
+          in: query
+          schema:
+            type: string
+            enum: [standard, followup, emergency]
+          description: Package type (emergency = same day only)
+      responses:
+        '200':
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  availableSlots:
+                    type: array
+                    items:
+                      type: string
+                      format: time
+                    example: ["12:00", "12:30", "15:00", "15:30", "16:00", "16:30"]
+
+  # Consultation Packages
+  /packages:
+    get:
+      tags:
+        - Consultation Packages
+      summary: Get doctor's consultation packages
+      description: Retrieve the 3 consultation packages offered by this doctor
+      responses:
+        '200':
+          description: Doctor's consultation packages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  packages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConsultationPackage'
+                    minItems: 3
+                    maxItems: 3
+
+  # Appointment Management
+  /user/book-appointment:
+    post:
+      tags:
+        - Appointment Booking
+      summary: Book appointment with doctor
+      description: Create new appointment booking with selected consultation package
+      security:
+        - PatientAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentBooking'
+            example:
+              docId: "60a7c5b4f1d2c3b4a5678901"
+              slotDate: "2025-12-30"
+              slotTime: "15:00"
+              packageType: "standard"
+              packageDetails:
+                name: "Standard Consultation"
+                originalPrice: 2000
+                discountedPrice: 1000
+                discountPercent: 50
+                features:
+                  - "One-on-one consultation"
+                  - "Medical recommendations"
+                  - "Email summary"
+      responses:
+        '201':
+          description: Appointment booked successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: "Appointment booked successfully"
+                  appointment:
+                    $ref: '#/components/schemas/Appointment'
+
+  /user/list-appointment:
+    post:
+      tags:
+        - Appointment Management
+      summary: Get patient's appointments
+      description: Retrieve all appointments for authenticated patient
+      security:
+        - PatientAuth: []
+      responses:
+        '200':
+          description: Patient's appointment list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  appointments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+
+  /user/cancel-appointment:
+    post:
+      tags:
+        - Appointment Management
+      summary: Cancel appointment
+      description: Cancel patient's appointment and release time slot
+      security:
+        - PatientAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId]
+              properties:
+                appointmentId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  description: Cancellation reason
+      responses:
+        '200':
+          description: Appointment cancelled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+
+  # Payment Management
+  /payment/submit:
+    post:
+      tags:
+        - Payment Processing
+      summary: Submit payment for appointment
+      description: Upload payment screenshot for appointment verification
+      security:
+        - PatientAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [appointmentId, paymentAmount, paymentScreenshot]
+              properties:
+                appointmentId:
+                  type: string
+                  format: uuid
+                paymentAmount:
+                  type: number
+                  example: 1000
+                paymentMethod:
+                  type: string
+                  example: "Bank Transfer"
+                paymentScreenshot:
+                  type: string
+                  format: binary
+                  description: Payment screenshot file
+                notes:
+                  type: string
+                  description: Additional payment notes
+      responses:
+        '201':
+          description: Payment submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: "Payment submitted for verification"
+
+  /payment/status/{appointmentId}:
+    get:
+      tags:
+        - Payment Processing
+      summary: Get payment status
+      description: Check payment verification status for appointment
+      security:
+        - PatientAuth: []
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Payment status information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  payment:
+                    $ref: '#/components/schemas/Payment'
+
+  # Password Reset
+  /user/forgot-password:
+    post:
+      tags:
+        - Patient Management
+      summary: Request password reset
+      description: Send password reset email to patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Password reset email sent (always returns 200 for security)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: "Password reset instructions sent to your email"
+
+  /user/reset-password:
+    post:
+      tags:
+        - Patient Management
+      summary: Reset password with token
+      description: Reset patient password using token from email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  description: Reset token from email
+                newPassword:
+                  type: string
+                  minLength: 6
+      responses:
+        '200':
+          description: Password reset successfully
+        '400':
+          description: Invalid or expired token
+
+  # Doctor Admin Panel APIs
+  /doctor/login:
+    post:
+      tags:
+        - Doctor Administration
+      summary: Doctor admin login
+      description: Authenticate doctor for admin panel access
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "doctor@drname.com"
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Doctor login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: string
+                  doctor:
+                    $ref: '#/components/schemas/Doctor'
+
+  /doctor/appointments:
+    post:
+      tags:
+        - Doctor Administration
+      summary: Get doctor's appointments
+      description: Retrieve all appointments for doctor's practice
+      security:
+        - DoctorAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                  description: Filter by specific date
+                status:
+                  type: string
+                  enum: [scheduled, completed, cancelled]
+                  description: Filter by appointment status
+      responses:
+        '200':
+          description: Doctor's appointment list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  appointments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+
+  /doctor/complete-appointment:
+    post:
+      tags:
+        - Doctor Administration
+      summary: Mark appointment as completed
+      description: Mark patient appointment as completed by doctor
+      security:
+        - DoctorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId]
+              properties:
+                appointmentId:
+                  type: string
+                  format: uuid
+                notes:
+                  type: string
+                  description: Consultation notes
+                recommendations:
+                  type: string
+                  description: Medical recommendations
+      responses:
+        '200':
+          description: Appointment marked as completed
+
+  /doctor/cancel-appointment:
+    post:
+      tags:
+        - Doctor Administration
+      summary: Cancel appointment (doctor side)
+      description: Cancel appointment from doctor's admin panel
+      security:
+        - DoctorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId]
+              properties:
+                appointmentId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  description: Cancellation reason
+      responses:
+        '200':
+          description: Appointment cancelled by doctor
+
+  /doctor/dashboard:
+    get:
+      tags:
+        - Doctor Administration
+      summary: Get doctor dashboard data
+      description: Retrieve dashboard statistics and metrics
+      security:
+        - DoctorAuth: []
+      responses:
+        '200':
+          description: Doctor dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  dashboard:
+                    $ref: '#/components/schemas/DoctorDashboard'
+
+  /doctor/update-profile:
+    post:
+      tags:
+        - Doctor Administration
+      summary: Update doctor profile
+      description: Update doctor's profile information and availability
+      security:
+        - DoctorAuth: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                about:
+                  type: string
+                experience:
+                  type: string
+                fees:
+                  type: number
+                available:
+                  type: boolean
+                image:
+                  type: string
+                  format: binary
+                availability:
+                  type: string
+                  description: JSON string of weekly availability
+      responses:
+        '200':
+          description: Doctor profile updated successfully
+
+  # Admin Panel APIs (Practice Management)
+  /admin/login:
+    post:
+      tags:
+        - Admin Panel
+      summary: Admin login
+      description: Authenticate admin user for practice management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "admin@drname.com"
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Admin login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: string
+
+  /admin/appointments:
+    get:
+      tags:
+        - Admin Panel
+      summary: Get all appointments (admin view)
+      description: Retrieve all appointments for admin management
+      security:
+        - AdminAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [scheduled, completed, cancelled]
+      responses:
+        '200':
+          description: All appointments list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  appointments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /admin/verify-payment:
+    post:
+      tags:
+        - Admin Panel
+      summary: Verify payment submission
+      description: Approve or reject patient payment (admin only)
+      security:
+        - AdminAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId, status]
+              properties:
+                appointmentId:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum: [verified, rejected]
+                receiptNumber:
+                  type: string
+                  description: Generated receipt number (for verified payments)
+                rejectionReason:
+                  type: string
+                  description: Reason for rejection (if rejected)
+      responses:
+        '200':
+          description: Payment verification updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+
+  /admin/dashboard:
+    get:
+      tags:
+        - Admin Panel
+      summary: Get admin dashboard data
+      description: Retrieve comprehensive practice management statistics
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Admin dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  dashboard:
+                    $ref: '#/components/schemas/AdminDashboard'
+
+components:
+  securitySchemes:
+    PatientAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authenticated patients
+    
+    DoctorAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for doctor admin access
+    
+    AdminAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for admin panel access
+
+  schemas:
+    # Patient Management
+    Patient:
+      type: object
+      properties:
+        _id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "John Smith"
+        email:
+          type: string
+          format: email
+          example: "john.smith@email.com"
+        phone:
+          type: string
+          example: "+1234567890"
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+          enum: [male, female, other]
+        address:
+          type: string
+        image:
+          type: string
+          format: url
+          description: Profile image URL
+        createdAt:
+          type: string
+          format: date-time
+
+    PatientRegistration:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        phone:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+          enum: [male, female, other]
+        address:
+          type: string
+
+    # Doctor Information
+    Doctor:
+      type: object
+      properties:
+        _id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Dr. Sarah Johnson"
+        email:
+          type: string
+          format: email
+        speciality:
+          type: string
+          example: "General Medicine"
+        degree:
+          type: string
+          example: "MBBS, MD"
+        experience:
+          type: string
+          example: "10 years"
+        about:
+          type: string
+          description: Doctor's biography and professional background
+        fees:
+          type: number
+          example: 2000
+          description: Base consultation fee
+        image:
+          type: string
+          format: url
+        available:
+          type: boolean
+          default: true
+        address:
+          type: object
+          properties:
+            line1:
+              type: string
+            line2:
+              type: string
+            city:
+              type: string
+            state:
+              type: string
+            country:
+              type: string
+        availability:
+          type: object
+          description: Weekly availability schedule
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              format: time
+          example:
+            monday: ["12:00", "12:30", "15:00", "15:30", "16:00", "16:30"]
+            tuesday: ["12:00", "12:30", "15:00", "15:30", "16:00", "16:30"]
+            saturday: ["15:00", "15:30", "16:00", "16:30"]
+            sunday: []
+
+    # Consultation Packages
+    ConsultationPackage:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: "Standard Consultation"
+        type:
+          type: string
+          enum: [standard, followup, emergency]
+        originalPrice:
+          type: number
+          example: 2000
+        discountedPrice:
+          type: number
+          example: 1000
+        discountPercent:
+          type: number
+          example: 50
+        features:
+          type: array
+          items:
+            type: string
+          example:
+            - "One-on-one consultation"
+            - "Medical recommendations"
+            - "Email summary"
+        description:
+          type: string
+        sessions:
+          type: object
+          properties:
+            total:
+              type: integer
+              default: 1
+            duration:
+              type: integer
+              default: 30
+              description: Duration in minutes
+        restrictions:
+          type: object
+          properties:
+            sameDay:
+              type: boolean
+              description: "Emergency consultations only (same day booking)"
+            maxAdvance:
+              type: integer
+              description: "Maximum days in advance for booking"
+
+    # Appointment Management
+    Appointment:
+      type: object
+      properties:
+        _id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        docId:
+          type: string
+          format: uuid
+        userData:
+          type: object
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+            phone:
+              type: string
+            age:
+              type: integer
+        docData:
+          type: object
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+            speciality:
+              type: string
+            image:
+              type: string
+        amount:
+          type: number
+          description: Consultation fee for this appointment
+        slotDate:
+          type: string
+          format: date
+        slotTime:
+          type: string
+          format: time
+        packageType:
+          type: string
+          enum: [standard, followup, emergency]
+        packageDetails:
+          type: object
+          properties:
+            name:
+              type: string
+            originalPrice:
+              type: number
+            discountedPrice:
+              type: number
+            discountPercent:
+              type: number
+            features:
+              type: array
+              items:
+                type: string
+            sessionsTotal:
+              type: integer
+              default: 1
+            sessionsCompleted:
+              type: integer
+              default: 0
+            isUrgent:
+              type: boolean
+        status:
+          type: string
+          enum: [scheduled, confirmed, completed, cancelled]
+          default: scheduled
+        paymentStatus:
+          type: string
+          enum: [pending, verified, rejected]
+          default: pending
+        cancelled:
+          type: boolean
+          default: false
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AppointmentBooking:
+      type: object
+      required: [docId, slotDate, slotTime, packageType]
+      properties:
+        docId:
+          type: string
+          format: uuid
+          description: Doctor's ID (usually fixed for single-doctor websites)
+        slotDate:
+          type: string
+          format: date
+        slotTime:
+          type: string
+          format: time
+        packageType:
+          type: string
+          enum: [standard, followup, emergency]
+        packageDetails:
+          type: object
+          properties:
+            name:
+              type: string
+            originalPrice:
+              type: number
+            discountedPrice:
+              type: number
+            discountPercent:
+              type: number
+            features:
+              type: array
+              items:
+                type: string
+
+    # Payment Processing
+    Payment:
+      type: object
+      properties:
+        _id:
+          type: string
+          format: uuid
+        appointmentId:
+          type: string
+          format: uuid
+        paymentAmount:
+          type: number
+        paymentMethod:
+          type: string
+          example: "Bank Transfer"
+        paymentScreenshot:
+          type: string
+          format: url
+          description: Uploaded payment screenshot URL
+        paymentStatus:
+          type: string
+          enum: [pending, under_review, verified, rejected]
+        receiptNumber:
+          type: string
+          description: Generated receipt number for verified payments
+        verifiedAt:
+          type: string
+          format: date-time
+        rejectionReason:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    # Dashboard Data
+    DoctorDashboard:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            totalAppointments:
+              type: integer
+            todayAppointments:
+              type: integer
+            pendingPayments:
+              type: integer
+            totalPatients:
+              type: integer
+            monthlyRevenue:
+              type: number
+        recentAppointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appointment'
+          maxItems: 5
+        paymentsPending:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          maxItems: 10
+        packageStats:
+          type: object
+          properties:
+            standard:
+              type: integer
+            followup:
+              type: integer
+            emergency:
+              type: integer
+
+    AdminDashboard:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            totalAppointments:
+              type: integer
+            totalPatients:
+              type: integer
+            totalRevenue:
+              type: number
+            pendingPayments:
+              type: integer
+            verifiedPayments:
+              type: integer
+        appointmentsByPackage:
+          type: object
+          properties:
+            standard:
+              type: integer
+            followup:
+              type: integer
+            emergency:
+              type: integer
+        revenueByMonth:
+          type: array
+          items:
+            type: object
+            properties:
+              month:
+                type: string
+              revenue:
+                type: number
+        recentActivity:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [appointment_booked, payment_submitted, payment_verified]
+              description:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+
+    # Utility Schemas
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+        totalItems:
+          type: integer
+        hasNext:
+          type: boolean
+        hasPrev:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+        details:
+          type: object
+
+  responses:
+    BadRequest:
+      description: Bad request - validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Validation failed"
+            code: "VALIDATION_ERROR"
+            details:
+              email: "Valid email is required"
+
+    Unauthorized:
+      description: Unauthorized - invalid or missing authentication
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Authentication required"
+            code: "UNAUTHORIZED"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Resource not found"
+            code: "NOT_FOUND"
+
+tags:
+  - name: Patient Management
+    description: Patient registration, authentication, and profile management
+  - name: Doctor Information
+    description: Public doctor information and availability
+  - name: Consultation Packages
+    description: Doctor's consultation offerings (3 packages)
+  - name: Appointment Booking
+    description: Patient appointment booking and management
+  - name: Payment Processing
+    description: Payment submission and verification workflow
+  - name: Doctor Administration
+    description: Doctor's admin panel for practice management
+  - name: Admin Panel
+    description: Administrative functions for practice management
+
+externalDocs:
+  description: Doctor Website Development Documentation
+  url: https://doctorwebsite.com/docs
